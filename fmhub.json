@@ -1,0 +1,6 @@
+{
+  "what": "ACRO is a generative sequencer for the M-VAVE FM-1. It creates standalone musical progressions and phrases, plays them through the FM-1 internal sound engine, and can send four MIDI tracks to the Teenage Engineering OP-Z over USB host mode.",
+  "author": "ligou",
+  "kinds": ["groove"],
+  "sounds": "CC0"
+}
