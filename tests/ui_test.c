@@ -1685,7 +1685,7 @@ static int test_menu_tabs(void)
         mutate_ok &= mutate_firmware_get() == 1u;
         menu_put(MI_MUTATE, 0u);
         mutate_ok &= mutate_firmware_get() == 0u;
-        bad += check("MENU > SYSTEM > MUTATE: volatile OFF/ON control", mutate_ok);
+        bad += check("MENU > MUTATE: volatile OFF/ON control", mutate_ok);
     }
 
     {
