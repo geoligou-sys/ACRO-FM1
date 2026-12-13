@@ -4,7 +4,7 @@ MUTATE is a four-voice generative sequencer integrated into the Felucca-based FM
 
 ## Included
 - Four independent voices.
-- Euclidean pulse placement (1–32 steps, 0–steps pulses, rotation), with the first hit anchored to step 1.
+- Euclidean pulse placement (1–32 steps, 0–steps pulses, rotation), with the first hit anchored to step 1; exhaustive host checks cover every step/pulse/rotation combination and verify even circular spacing.
 - Gate timing runs independently of the sequencer phase; tempo changes keep the phase within the new step length.
 - Per-voice MUTATION (0–100%), STEPS, PULSES, ROTATION and LOCK.
 - VOICE selector (1–4) and RESEED action.
