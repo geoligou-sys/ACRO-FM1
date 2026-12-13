@@ -33,7 +33,8 @@ FUNCS = ["analog_render", "digital_render", "digital_render_legacy", "digital_re
          "rev_room", "rev_spring", "rev_hall", "rev_side_mix",   # the reverb bus (fx.c): REVERB TYPE ROOM / SPRING / HALL (and its stereo)
          "track_insert", "ins_drive", "ins_swept",          # the per-track INSERT (fx.c, 1.5), while a TYPE plays
          "adp_render", "adp_block", "adp_post",
-         "midi_acro_start", "midi_acro_tick", "acro_progress_step", "acro_standalone_tick"]  # ACRO phrase builder and both audio-clock paths           # ADPCM (eng_adpcm.c, FELUCCA_ADPCM=1): voices, clock, echo
+         "midi_acro_start", "midi_acro_tick", "acro_progress_step", "acro_standalone_tick",
+         "mutate_firmware_tick", "mutate_process"]  # MUTATE audio-block bridge and four-voice scheduler  # ACRO phrase builder and both audio-clock paths           # ADPCM (eng_adpcm.c, FELUCCA_ADPCM=1): voices, clock, echo
 # built only with FELUCCA_FM4=1 (DIGITAL, src/eng_digital.c; not in the default build, so not in BUDGET): absent,
 # they are skipped; present, checked against these (their budget lines until the engine was retired in 1.0)
 OPTIONAL = {"digital_render": 12, "digital_render_legacy": 333, "digital_render_custom": 558,
