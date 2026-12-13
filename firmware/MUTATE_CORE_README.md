@@ -18,7 +18,7 @@ This is a host-testable generative core, deliberately isolated from the existing
 
 ## Host test
 ```sh
-cc -std=c99 -Wall -Wextra -Werror -pedantic mutate.c tests/test_mutate.c -o test_mutate
+cc -std=c99 -Wall -Wextra -Werror -pedantic firmware/src/mutate.c tests/mutate_test.c -o test_mutate
 ./test_mutate
 ```
 
