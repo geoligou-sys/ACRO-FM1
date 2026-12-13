@@ -20,7 +20,7 @@ static uint8_t clamp8(uint32_t x, uint32_t lo, uint32_t hi) {
 static uint8_t euclidean_hit(uint8_t step, uint8_t steps, uint8_t pulses, uint8_t rotation) {
     uint8_t p = (uint8_t)((step + steps - (rotation % steps)) % steps);
     if (!pulses) return 0;
-    return (uint8_t)((((uint16_t)(p + 1u) * pulses) / steps) != (((uint16_t)p * pulses) / steps));
+    return (uint8_t)((((uint16_t)p * pulses) % steps) < pulses);
 }
 static void note_off(uint8_t i) {
     if (v[i].note_on) {
