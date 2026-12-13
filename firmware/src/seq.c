@@ -133,15 +133,27 @@ void mutate_firmware_voice_get(uint32_t voice, mutate_voice_config_t *config)
 }
 void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *config)
 {
+    mutate_voice_config_t c;
     volatile mutate_voice_config_t *p;
     if (voice >= MUTATE_VOICES || !config)
         return;
+    c = *config;
+    if (c.steps < 1u) c.steps = 1u;
+    if (c.steps > 32u) c.steps = 32u;
+    if (c.pulses > c.steps) c.pulses = c.steps;
+    c.rotation = (uint8_t)(c.rotation % c.steps);
+    if (c.mutation > 100u) c.mutation = 100u;
+    if (c.velocity < 1u) c.velocity = 1u;
+    if (c.velocity > 127u) c.velocity = 127u;
+    if (c.gate < 1u) c.gate = 1u;
+    if (c.gate > 95u) c.gate = 95u;
+    c.enabled = c.enabled ? 1u : 0u;
     mutate_voice_pending_seq[voice]++; /* odd: writer in progress */
-    mutate_voice_shadow[voice] = *config;
+    mutate_voice_shadow[voice] = c;
     p = &mutate_voice_pending[voice];
-    p->steps = config->steps; p->pulses = config->pulses; p->rotation = config->rotation;
-    p->mutation = config->mutation; p->lock = config->lock; p->note = config->note;
-    p->velocity = config->velocity; p->gate = config->gate; p->enabled = config->enabled;
+    p->steps = c.steps; p->pulses = c.pulses; p->rotation = c.rotation;
+    p->mutation = c.mutation; p->lock = c.lock; p->note = c.note;
+    p->velocity = c.velocity; p->gate = c.gate; p->enabled = c.enabled;
     mutate_voice_pending_seq[voice]++; /* even: publish complete snapshot */
 }
 static void mutate_firmware_tick(uint32_t samples)
