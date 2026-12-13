@@ -28,7 +28,7 @@ static void note_off(uint8_t i) {
         v[i].note_on = 0; v[i].gate_left = 0;
     }
 }
-static void mutate_step(uint8_t i) {
+static __attribute__((noinline)) void mutate_step(uint8_t i) {
     voice_state_t *s = &v[i];
     uint8_t hit, note;
     uint32_t r, feedback;
