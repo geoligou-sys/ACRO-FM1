@@ -374,6 +374,10 @@ static void menu_put(uint32_t row, uint32_t v)
         ui_message(v == 2u ? "ACRO: POWERED HUB" : v == 1u ? "PATTERN: POWERED HUB" : "USB DEVICE: COMPUTER");
         break;
 #endif
+    case MI_MUTATE:
+        mutate_firmware_set(v);
+        ui_message(v ? "MUTATE: RUNNING" : "MUTATE: OFF");
+        break;
     case MI_ACRO_BEATS:
         acro_beats_set(1u << v);
         ui_message(v == 3u ? "ACRO: 8 BEATS/CHORD" : v == 2u ? "ACRO: 4 BEATS/CHORD" : v == 1u ? "ACRO: 2 BEATS/CHORD" : "ACRO: 1 BEAT/CHORD");
