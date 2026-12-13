@@ -1667,16 +1667,73 @@ static int test_menu_tabs(void)
             }
     }
     ui_prefs = 0;
-    bad += check("MENU tabs: DISPLAY CONTROL AUDIO MIDI SYSTEM (8 8 8 8 7 rows: ACRO, ACRO BEATS; 1.6.1 2ND CORE, a FELUCCA_CPU2=0 build SYSTEM 6; 1.5.5: SELECT, T1..T4 CHANNEL, AUTO SELECT, SCREEN WAKE), 1..8 each in a run, fit the page; tab gaps "
+    bad += check("MENU tabs: DISPLAY CONTROL AUDIO MIDI SYSTEM MUT (8 8 8 8 7 + 8 rows: ACRO, ACRO BEATS; 1.6.1 2ND CORE, a FELUCCA_CPU2=0 build SYSTEM 6; 1.5.5: SELECT, T1..T4 CHANNEL, AUTO SELECT, SCREEN WAKE), 1..8 each in a run, fit the page; tab gaps "
                  "constant (S, LARGE)",
-                 ok && MTAB_COUNT == 5u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
+                 ok && MTAB_COUNT == 6u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
                  mtab_rows(MTAB_DISPLAY) == 8u && MI_TAB[MI_HOME] == MTAB_DISPLAY && mtab_rows(MTAB_CONTROL) == 8u && MI_TAB[MI_SELECT] == MTAB_CONTROL && mtab_rows(MTAB_AUDIO) == 8u && MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
-                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CPU2 &&
+                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CPU2 + FELUCCA_USB_HOST && MI_TAB[MI_MUTATE] == MTAB_MUTATE && mtab_rows(MTAB_MUTATE) == 8u && str_eq(MTAB_NAME[MTAB_MUTATE], "MUT") &&
 #if FELUCCA_CPU2
                  MI_TAB[MI_CPU2] == MTAB_SYSTEM &&
 #endif
                  MI_TAB[MI_TUNE] == MTAB_AUDIO &&   /* (1.5: LEARN CLEAR, HELP) */
-                 MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES);
+                 MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES && menu_valued(MI_MUTATE) && menu_n(MI_MUTATE) == 2u && menu_get(MI_MUTATE) == 0u && menu_valued(MI_MUT_VOICE) && menu_valued(MI_MUT_AMOUNT) && menu_valued(MI_MUT_STEPS) && menu_valued(MI_MUT_PULSES) && menu_valued(MI_MUT_ROTATION) && menu_valued(MI_MUT_LOCK) && !menu_valued(MI_MUT_RESEED));
+
+    {
+        int mutate_ok = menu_get(MI_MUTATE) == 0u && str_eq(MI_NAME[MI_MUTATE], "MUTATE") &&
+                        str_eq(menu_vname(MI_MUTATE, 0), "OFF") && str_eq(menu_vname(MI_MUTATE, 1), "ON");
+        mutate_voice_config_t c1;
+        menu_put(MI_MUTATE, 1u);
+        mutate_ok &= mutate_firmware_get() == 1u;
+        menu_put(MI_MUTATE, 0u);
+        mutate_ok &= mutate_firmware_get() == 0u;
+        bad += check("MENU > MUTATE: volatile OFF/ON control", mutate_ok);
+        menu_put(MI_MUT_VOICE, 1u);
+        menu_put(MI_MUT_STEPS, 7u);
+        menu_put(MI_MUT_PULSES, 3u);
+        menu_put(MI_MUT_ROTATION, 2u);
+        menu_put(MI_MUT_AMOUNT, 8u);
+        menu_put(MI_MUT_LOCK, 1u);
+        {
+            mutate_voice_config_t c0;
+            mutate_firmware_voice_get(0u, &c0);
+            mutate_firmware_voice_get(1u, &c1);
+            mutate_ok = c0.steps == 16u && c1.steps == 8u && c1.pulses == 3u &&
+                        c1.rotation == 2u && c1.mutation == 80u && c1.lock == 1u;
+        }
+        bad += check("MUTATE: per-voice STEPS/PULSES/ROTATION/MUTATION/LOCK settings are independent", mutate_ok);
+        menu_put(MI_MUT_STEPS, 1u);
+        mutate_firmware_voice_get(1u, &c1);
+        bad += check("MUTATE: lowering STEPS clamps PULSES and ROTATION to the new loop", c1.steps == 2u && c1.pulses == 2u && c1.rotation == 0u);
+    }
+
+    {
+        mutate_voice_config_t c;
+        uint8_t input_bit = (uint8_t)(1u << NOTE_SRC_INPUT);
+        uint8_t mutate_bit = (uint8_t)(1u << NOTE_SRC_MUTATE);
+        uint32_t v;
+        for (v = 0; v < MUTATE_VOICES; v++) {
+            mutate_firmware_voice_get(v, &c);
+            c.enabled = v == 0u;
+            if (v == 0u) {
+                c.steps = 1u; c.pulses = 1u; c.rotation = 0u;
+                c.mutation = 0u; c.lock = 1u; c.note = 60u;
+                c.velocity = 100u; c.gate = 95u;
+            }
+            mutate_firmware_voice_set(v, &c);
+        }
+        trk_note_on_src(&trk[0], 60u, 100u, NOTE_SRC_INPUT);
+        mutate_firmware_set(1u);
+        mutate_firmware_tick(div_samples(2u));
+        {
+            int both_sources = (note_sources[0][60] & (input_bit | mutate_bit)) == (input_bit | mutate_bit);
+            mutate_firmware_set(0u);
+            mutate_firmware_tick(1u);
+            both_sources &= (note_sources[0][60] & input_bit) != 0u &&
+                            (note_sources[0][60] & mutate_bit) == 0u;
+            trk_note_off_src(&trk[0], 60u, NOTE_SRC_INPUT);
+            bad += check("MUTATE note-off releases only MUTATE ownership, never an overlapping keyboard note", both_sources);
+        }
+    }
 
     {
         int acro_ok = MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&

@@ -88,6 +88,113 @@ static volatile uint8_t midi_host_mode;       /* 0 DEVICE, 1 PATTERN, 2 ACROSTIC
 static volatile uint8_t acro_mode, acro_mode_req, acro_regen_req, acro_beats = 1u, acro_beats_req = 1u;
 static uint8_t acro_chord_pos[NTRK], acro_step_count[NTRK];
 static uint32_t acro_clock_left[NTRK], acro_rng[NTRK], acro_seed_generation;
+
+/* MUTATE: an independent four-part generative source. Its notes use their own
+ * ownership bit, so stopping MUTATE cannot release a key, pattern, ARP or ACRO note. */
+static volatile uint8_t mutate_ready;
+static uint8_t mutate_mode;
+static volatile uint8_t mutate_mode_req, mutate_reseed_req;
+static mutate_voice_config_t mutate_voice_shadow[MUTATE_VOICES] = {
+    {16, 4, 0, 10, 0, 48, 100, 55, 1},
+    {16, 5, 0, 10, 0, 55, 100, 55, 1},
+    {16, 6, 0, 10, 0, 62, 100, 55, 1},
+    {16, 7, 0, 10, 0, 69, 100, 55, 1},
+};
+static volatile mutate_voice_config_t mutate_voice_pending[MUTATE_VOICES];
+static volatile uint8_t mutate_voice_pending_seq[MUTATE_VOICES];
+static uint8_t mutate_voice_applied_seq[MUTATE_VOICES];
+static uint32_t mutate_seed = 1u;
+static void mutate_emit(uint8_t voice, uint8_t note, uint8_t velocity, uint8_t on, void *user)
+{
+    track_t *t;
+    (void)user;
+    if (voice >= NTRK)
+        return;
+    t = &trk[voice];
+    if (on)
+        trk_note_on_src(t, note, velocity, NOTE_SRC_MUTATE);
+    else
+        trk_note_off_src(t, note, NOTE_SRC_MUTATE);
+}
+void mutate_firmware_set(uint32_t on) { mutate_mode_req = on ? 1u : 0u; }
+uint32_t mutate_firmware_get(void) { return mutate_mode_req; }
+void mutate_firmware_reseed(void) { mutate_reseed_req = 1u; }
+static void mutate_firmware_init(void)
+{
+    if (mutate_ready)
+        return;
+    mutate_init(mutate_emit, 0);
+    mutate_ready = 1u;
+}
+void mutate_firmware_voice_get(uint32_t voice, mutate_voice_config_t *config)
+{
+    if (voice < MUTATE_VOICES && config)
+        *config = mutate_voice_shadow[voice];
+}
+void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *config)
+{
+    mutate_voice_config_t c;
+    volatile mutate_voice_config_t *p;
+    if (voice >= MUTATE_VOICES || !config)
+        return;
+    c = *config;
+    if (c.steps < 1u) c.steps = 1u;
+    if (c.steps > 32u) c.steps = 32u;
+    if (c.pulses > c.steps) c.pulses = c.steps;
+    c.rotation = (uint8_t)(c.rotation % c.steps);
+    if (c.mutation > 100u) c.mutation = 100u;
+    if (c.velocity < 1u) c.velocity = 1u;
+    if (c.velocity > 127u) c.velocity = 127u;
+    if (c.gate < 1u) c.gate = 1u;
+    if (c.gate > 95u) c.gate = 95u;
+    c.enabled = c.enabled ? 1u : 0u;
+    mutate_voice_pending_seq[voice]++; /* odd: writer in progress */
+    mutate_voice_shadow[voice] = c;
+    p = &mutate_voice_pending[voice];
+    p->steps = c.steps; p->pulses = c.pulses; p->rotation = c.rotation;
+    p->mutation = c.mutation; p->lock = c.lock; p->note = c.note;
+    p->velocity = c.velocity; p->gate = c.gate; p->enabled = c.enabled;
+    mutate_voice_pending_seq[voice]++; /* even: publish complete snapshot */
+}
+static __attribute__((noinline)) void mutate_firmware_tick(uint32_t samples)
+{
+    mutate_firmware_init();
+    {
+        uint32_t i;
+        for (i = 0; i < MUTATE_VOICES; i++) {
+            uint8_t before = mutate_voice_pending_seq[i];
+            if (!(before & 1u) && before != mutate_voice_applied_seq[i]) {
+                mutate_voice_config_t c;
+                volatile mutate_voice_config_t *p = &mutate_voice_pending[i];
+                uint8_t after;
+                c.steps = p->steps; c.pulses = p->pulses; c.rotation = p->rotation;
+                c.mutation = p->mutation; c.lock = p->lock; c.note = p->note;
+                c.velocity = p->velocity; c.gate = p->gate; c.enabled = p->enabled;
+                after = mutate_voice_pending_seq[i];
+                if (before == after && !(after & 1u)) {
+                    mutate_set_voice((uint8_t)i, &c);
+                    mutate_voice_applied_seq[i] = after;
+                }
+            }
+        }
+    }
+    if (mutate_reseed_req) {
+        mutate_reseed(++mutate_seed * 0x9E3779B9u);
+        mutate_reseed_req = 0u;
+    }
+    if (mutate_mode != mutate_mode_req) {
+        mutate_mode = mutate_mode_req;
+        if (mutate_mode)
+            mutate_start();
+        else
+            mutate_stop();
+    }
+    if (mutate_mode) {
+        mutate_set_tempo(div_samples(2u)); /* same 1/16 grid as ACRO's standalone clock */
+        mutate_process(samples);
+    }
+}
+
 #if FELUCCA_USB_HOST
 static void midi_host_request(uint32_t mode);
 #endif
@@ -1820,6 +1927,7 @@ static void events_block(uint32_t n)
 #endif
     midi_acro_tick(n);
     acro_standalone_tick(n);
+    mutate_firmware_tick(n);
     if (midi_clock.mode != clock_mode) {
         seq_stop();
         memset(&midi_clock, 0, sizeof midi_clock);
