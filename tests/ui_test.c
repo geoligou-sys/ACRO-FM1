@@ -1671,12 +1671,12 @@ static int test_menu_tabs(void)
                  "constant (S, LARGE)",
                  ok && MTAB_COUNT == 6u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
                  mtab_rows(MTAB_DISPLAY) == 8u && MI_TAB[MI_HOME] == MTAB_DISPLAY && mtab_rows(MTAB_CONTROL) == 8u && MI_TAB[MI_SELECT] == MTAB_CONTROL && mtab_rows(MTAB_AUDIO) == 8u && MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
-                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CPU2 + FELUCCA_USB_HOST && MI_TAB[MI_MUTATE] == MTAB_MUTATE && mtab_rows(MTAB_MUTATE) == 1u && str_eq(MTAB_NAME[MTAB_MUTATE], "MUT") &&
+                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CPU2 + FELUCCA_USB_HOST && MI_TAB[MI_MUTATE] == MTAB_MUTATE && mtab_rows(MTAB_MUTATE) == 8u && str_eq(MTAB_NAME[MTAB_MUTATE], "MUT") &&
 #if FELUCCA_CPU2
                  MI_TAB[MI_CPU2] == MTAB_SYSTEM &&
 #endif
                  MI_TAB[MI_TUNE] == MTAB_AUDIO &&   /* (1.5: LEARN CLEAR, HELP) */
-                 MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES && menu_valued(MI_MUTATE) && menu_n(MI_MUTATE) == 2u && menu_get(MI_MUTATE) == 0u);
+                 MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES && menu_valued(MI_MUTATE) && menu_n(MI_MUTATE) == 2u && menu_get(MI_MUTATE) == 0u && menu_valued(MI_MUT_VOICE) && menu_valued(MI_MUT_AMOUNT) && menu_valued(MI_MUT_STEPS) && menu_valued(MI_MUT_PULSES) && menu_valued(MI_MUT_ROTATION) && menu_valued(MI_MUT_LOCK) && !menu_valued(MI_MUT_RESEED));
 
     {
         int mutate_ok = menu_get(MI_MUTATE) == 0u && str_eq(MI_NAME[MI_MUTATE], "MUTATE") &&
@@ -1686,6 +1686,20 @@ static int test_menu_tabs(void)
         menu_put(MI_MUTATE, 0u);
         mutate_ok &= mutate_firmware_get() == 0u;
         bad += check("MENU > MUTATE: volatile OFF/ON control", mutate_ok);
+        menu_put(MI_MUT_VOICE, 1u);
+        menu_put(MI_MUT_STEPS, 7u);
+        menu_put(MI_MUT_PULSES, 3u);
+        menu_put(MI_MUT_ROTATION, 2u);
+        menu_put(MI_MUT_AMOUNT, 8u);
+        menu_put(MI_MUT_LOCK, 1u);
+        {
+            mutate_voice_config_t c0, c1;
+            mutate_firmware_voice_get(0u, &c0);
+            mutate_firmware_voice_get(1u, &c1);
+            mutate_ok = c0.steps == 16u && c1.steps == 8u && c1.pulses == 3u &&
+                        c1.rotation == 2u && c1.mutation == 80u && c1.lock == 1u;
+        }
+        bad += check("MUTATE: per-voice STEPS/PULSES/ROTATION/MUTATION/LOCK settings are independent", mutate_ok);
     }
 
     {
