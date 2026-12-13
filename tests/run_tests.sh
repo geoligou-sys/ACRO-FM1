@@ -209,7 +209,7 @@ fail=0
 run() { echo "== $1"; shift; "$@" || fail=1; }
 
 cc -std=c99 -Wall -Wextra -Werror -pedantic -Ifirmware/src -o "$OUT/mutate_test" firmware/src/mutate.c tests/mutate_test.c
-run "MUTATE core: four voices, Euclidean bounds, clamping, note gates and stop" "$OUT/mutate_test"
+run "MUTATE core: Euclidean phase, gate timing, tempo changes, four voices and clamping" "$OUT/mutate_test"
 
 $CC -o "$OUT/storage_test" tests/storage_test.c
 $CC -Ibuild/gen -Ifirmware/src -o "$OUT/signed_audio_scaling_test" tests/signed_audio_scaling_test.c -lm
