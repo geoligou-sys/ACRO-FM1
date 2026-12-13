@@ -35,5 +35,18 @@ int main(void) {
     assert(l.hits[0] == 100u && l.hits[1] == 500u && l.hits[2] == 900u && l.hits[3] == 1300u);
     mutate_stop();
     assert(!mutate_running() && l.off > 0);
+
+    /* A tempo reduction must not leave the phase beyond the new step length. */
+    mutate_init(sink, &l);
+    mutate_get_voice(0, &a); a.steps = 4; a.pulses = 1; a.mutation = 0; a.lock = 1;
+    mutate_set_voice(0, &a);
+    for (unsigned i = 1; i < MUTATE_VOICES; ++i) {
+        mutate_get_voice((uint8_t)i, &b); b.enabled = 0; mutate_set_voice((uint8_t)i, &b);
+    }
+    l.hit_count = l.on = l.off = 0; l.clock = 80;
+    mutate_set_tempo(100); mutate_start(); mutate_process(80);
+    mutate_set_tempo(50); l.clock = 100; mutate_process(20);
+    assert(l.hit_count == 1u && l.hits[0] == 100u);
+    mutate_stop();
     mutate_reseed(12345u); puts("MUTATE core tests: PASS"); return 0;
 }
