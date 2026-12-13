@@ -156,7 +156,7 @@ void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *conf
     p->velocity = c.velocity; p->gate = c.gate; p->enabled = c.enabled;
     mutate_voice_pending_seq[voice]++; /* even: publish complete snapshot */
 }
-static void mutate_firmware_tick(uint32_t samples)
+static __attribute__((noinline)) void mutate_firmware_tick(uint32_t samples)
 {
     mutate_firmware_init();
     {
