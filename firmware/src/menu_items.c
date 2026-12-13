@@ -7,6 +7,9 @@ extern uint32_t acro_beats_get(void);
 extern uint32_t acro_mode_get(void);
 extern void mutate_firmware_set(uint32_t on);
 extern uint32_t mutate_firmware_get(void);
+extern void mutate_firmware_reseed(void);
+extern void mutate_firmware_voice_get(uint32_t voice, mutate_voice_config_t *config);
+extern void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *config);
 
 /* MENU's rows and their settings: what ui_menu.c draws and steps, and what the editor reads and sets (editor_menu.c
  * MENU_DESC / MENU_SET). One apply path for both: menu_put. Grouped: the screen (COLOR, STYLE, LARGE, ANIM, LEDS; 1.1.5:
@@ -31,7 +34,7 @@ enum { MI_COLOR, MI_STYLE, MI_LARGE, MI_ANIM, MI_LEDS, MI_SCROFF, MI_SCOPE, MI_H
 #if FELUCCA_USB_HOST
        MI_USBHOST,
 #endif
-       MI_MUTATE, MI_COUNT };
+       MI_MUTATE, MI_MUT_VOICE, MI_MUT_AMOUNT, MI_MUT_STEPS, MI_MUT_PULSES, MI_MUT_ROTATION, MI_MUT_LOCK, MI_MUT_RESEED, MI_COUNT };
                                                        /* (1.1: the metronome's rows in AUDIO; 1.2: RESTORE LAST in
                                                         * SYSTEM, SCALE LEDS STEP PREVIEW CHORD ENTRY in CONTROL, SCOPE in
                                                         * DISPLAY, TUNE in AUDIO, MIDI IN in MIDI, INFO in SYSTEM;
@@ -48,7 +51,7 @@ static int menu_valued(uint32_t row) { return (row < MI_VALUES && row != MI_LCLE
 #if FELUCCA_USB_HOST
     || row == MI_USBHOST
 #endif
-    || row == MI_ACRO || row == MI_ACRO_BEATS || row == MI_MUTATE
+    || row == MI_ACRO || row == MI_ACRO_BEATS || row == MI_MUTATE || row == MI_MUT_VOICE || row == MI_MUT_AMOUNT || row == MI_MUT_STEPS || row == MI_MUT_PULSES || row == MI_MUT_ROTATION || row == MI_MUT_LOCK
     ; }   /* (a row with a value) */
 #define MI_PROJECT(row) ((row) == MI_TUNE || ((row) >= MI_MIDIIN && (row) <= MI_TCH4))   /* the project's values (song.g,
                                                                                          * song.mch), not settings */
@@ -66,7 +69,7 @@ static const char *const MI_NAME[MI_COUNT] = {"COLOR", "STYLE", "LARGE", "ANIM",
 #if FELUCCA_USB_HOST
                                               "USB MODE",
 #endif
-                                              "MUTATE",
+                                              "MUTATE", "VOICE", "MUTATION", "STEPS", "PULSES", "ROTATION", "LOCK", "RESEED",
 };
 /* 1.0.5: the MENU's tabs (ui_menu.c: ALGORITHM steps between them, PRESETS among one tab's rows; the editor gets a
  * row's tab after its MENU_DESC reply). A tab's rows follow each other in MI order (tests/ui_test.c checks it); at
@@ -103,7 +106,7 @@ static const uint8_t MI_TAB[MI_COUNT] = {
 #if FELUCCA_USB_HOST
     MTAB_SYSTEM,                                                            /* USB HOST: explicit, volatile device/host mode */
 #endif
-    MTAB_MUTATE,                                                            /* MUTATE: volatile run control */
+    MTAB_MUTATE, MTAB_MUTATE, MTAB_MUTATE, MTAB_MUTATE, MTAB_MUTATE, MTAB_MUTATE, MTAB_MUTATE, MTAB_MUTATE, /* MUTATE controls */
 };
 /* TUNE: the project's tuning in cents (G_TUNE, -50..+50); as a row its values 0..TUNE_N - 1 (value - TUNE_MIN). The
  * editor gets it as a number (EDM_INT: the cents, min..max, its unit) */
@@ -220,6 +223,13 @@ static const char *const LEDS_ROW_N[LEDS_ROWS] = {"OFF", "DIM LO", "DIM HI", "IN
 static const char *const SELECT_N[SEL_N] = {"BPM", "PAGE", "MODW", "VEL"};
 
 /* a row's value as 0..menu_n(row) - 1 in the order the menu steps it (LEDS: OFF DIM LO DIM HI INV INV LO INV HI) */
+static uint8_t mutate_voice_sel;
+static mutate_voice_config_t mutate_menu_cfg(void)
+{
+    mutate_voice_config_t c;
+    mutate_firmware_voice_get(mutate_voice_sel, &c);
+    return c;
+}
 static uint32_t menu_n(uint32_t row)
 {
     return row == MI_COLOR ? palette_n() : row == MI_LOWCUT || (row >= MI_CLICK && row <= MI_COUNTIN) ? 3u :
@@ -235,7 +245,10 @@ static uint32_t menu_n(uint32_t row)
 #endif
            row == MI_ACRO_BEATS ? 4u :
            row == MI_HOME ? HV_COUNT :
-           row == MI_SELECT ? SEL_N : 2u;
+           row == MI_SELECT ? SEL_N : row == MI_MUT_VOICE ? MUTATE_VOICES :
+           row == MI_MUT_AMOUNT ? 11u : row == MI_MUT_STEPS ? 32u :
+           row == MI_MUT_PULSES ? (uint32_t)mutate_menu_cfg().steps + 1u :
+           row == MI_MUT_ROTATION ? (uint32_t)mutate_menu_cfg().steps : 2u;
 }
 static uint32_t menu_get(uint32_t row)
 {
@@ -261,6 +274,12 @@ static uint32_t menu_get(uint32_t row)
 #endif
     case MI_ACRO: return acro_mode_get();
     case MI_MUTATE: return mutate_firmware_get();
+    case MI_MUT_VOICE: return mutate_voice_sel;
+    case MI_MUT_AMOUNT: c = mutate_menu_cfg(); return c.mutation / 10u;
+    case MI_MUT_STEPS: c = mutate_menu_cfg(); return c.steps - 1u;
+    case MI_MUT_PULSES: c = mutate_menu_cfg(); return c.pulses;
+    case MI_MUT_ROTATION: c = mutate_menu_cfg(); return c.rotation;
+    case MI_MUT_LOCK: c = mutate_menu_cfg(); return c.lock;
     case MI_ACRO_BEATS: return acro_beats_get() == 8u ? 3u : acro_beats_get() == 4u ? 2u : acro_beats_get() == 2u ? 1u : 0u;
     case MI_LEDS:
         while (i + 1u < LEDS_COUNT && LEDS_MENU[i] != settings_leds)
@@ -292,7 +311,11 @@ static const char *menu_vname(uint32_t row, uint32_t v)
     case MI_USBHOST: return v == 2u ? "ACRO" : v == 1u ? "PATTERN" : "DEVICE";
 #endif
     case MI_ACRO_BEATS: return v == 3u ? "8" : v == 2u ? "4" : v == 1u ? "2" : "1";
-    case MI_MUTATE: return v ? "ON" : "OFF";
+    case MI_MUTATE: case MI_MUT_LOCK: return v ? "ON" : "OFF";
+    case MI_MUT_VOICE: { static char b[4]; fmt_int(b, (int32_t)v + 1); return b; }
+    case MI_MUT_AMOUNT: { static char b[8]; fmt_int(b, (int32_t)v * 10); return b; }
+    case MI_MUT_STEPS: { static char b[8]; fmt_int(b, (int32_t)v + 1); return b; }
+    case MI_MUT_PULSES: case MI_MUT_ROTATION: { static char b[8]; fmt_int(b, (int32_t)v); return b; }
     case MI_ACRO:
 #if FELUCCA_USB_HOST
         return v == 3u ? "REGEN" : v == 2u ? "BOTH" : v == 1u ? "FM-1" : "OFF";
@@ -376,6 +399,20 @@ static void menu_put(uint32_t row, uint32_t v)
         ui_message(v == 2u ? "ACRO: POWERED HUB" : v == 1u ? "PATTERN: POWERED HUB" : "USB DEVICE: COMPUTER");
         break;
 #endif
+    case MI_MUT_VOICE:
+        mutate_voice_sel = (uint8_t)(v % MUTATE_VOICES);
+        ui.force = 1;
+        break;
+    case MI_MUT_AMOUNT: case MI_MUT_STEPS: case MI_MUT_PULSES: case MI_MUT_ROTATION: case MI_MUT_LOCK: {
+        mutate_voice_config_t c = mutate_menu_cfg();
+        if (row == MI_MUT_AMOUNT) c.mutation = (uint8_t)(v * 10u);
+        else if (row == MI_MUT_STEPS) c.steps = (uint8_t)(v + 1u);
+        else if (row == MI_MUT_PULSES) c.pulses = (uint8_t)v;
+        else if (row == MI_MUT_ROTATION) c.rotation = (uint8_t)v;
+        else c.lock = (uint8_t)v;
+        mutate_firmware_voice_set(mutate_voice_sel, &c);
+        break;
+    }
     case MI_MUTATE:
         mutate_firmware_set(v);
         ui_message(v ? "MUTATE: RUNNING" : "MUTATE: OFF");
