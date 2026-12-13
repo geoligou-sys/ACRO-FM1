@@ -103,7 +103,7 @@ void mutate_reseed(uint32_t seed) {
         v[i].turing = xorshift32(&x); v[i].step = 0;
     }
 }
-void mutate_process(uint32_t samples) {
+__attribute__((noinline)) void mutate_process(uint32_t samples) {
     uint8_t i;
     if (!running || !step_len) return;
     for (i = 0; i < MUTATE_VOICES; ++i) {
