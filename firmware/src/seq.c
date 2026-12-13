@@ -100,9 +100,9 @@ static mutate_voice_config_t mutate_voice_shadow[MUTATE_VOICES] = {
     {16, 6, 0, 10, 0, 62, 100, 55, 1},
     {16, 7, 0, 10, 0, 69, 100, 55, 1},
 };
-static volatile mutate_voice_config_t mutate_voice_pending[MUTATE_VOICES][2];
-static volatile uint8_t mutate_voice_pending_index[MUTATE_VOICES];
-static uint8_t mutate_voice_applied_index[MUTATE_VOICES];
+static volatile mutate_voice_config_t mutate_voice_pending[MUTATE_VOICES];
+static volatile uint8_t mutate_voice_pending_seq[MUTATE_VOICES];
+static uint8_t mutate_voice_applied_seq[MUTATE_VOICES];
 static uint32_t mutate_seed = 1u;
 static void mutate_emit(uint8_t voice, uint8_t note, uint8_t velocity, uint8_t on, void *user)
 {
@@ -133,17 +133,16 @@ void mutate_firmware_voice_get(uint32_t voice, mutate_voice_config_t *config)
 }
 void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *config)
 {
-    uint8_t index;
     volatile mutate_voice_config_t *p;
     if (voice >= MUTATE_VOICES || !config)
         return;
+    mutate_voice_pending_seq[voice]++; /* odd: writer in progress */
     mutate_voice_shadow[voice] = *config;
-    index = (uint8_t)(mutate_voice_pending_index[voice] ^ 1u);
-    p = &mutate_voice_pending[voice][index];
+    p = &mutate_voice_pending[voice];
     p->steps = config->steps; p->pulses = config->pulses; p->rotation = config->rotation;
     p->mutation = config->mutation; p->lock = config->lock; p->note = config->note;
     p->velocity = config->velocity; p->gate = config->gate; p->enabled = config->enabled;
-    mutate_voice_pending_index[voice] = index; /* publish the completed inactive slot last */
+    mutate_voice_pending_seq[voice]++; /* even: publish complete snapshot */
 }
 static void mutate_firmware_tick(uint32_t samples)
 {
@@ -151,15 +150,19 @@ static void mutate_firmware_tick(uint32_t samples)
     {
         uint32_t i;
         for (i = 0; i < MUTATE_VOICES; i++) {
-            uint8_t index = mutate_voice_pending_index[i];
-            if (index != mutate_voice_applied_index[i]) {
+            uint8_t before = mutate_voice_pending_seq[i];
+            if (!(before & 1u) && before != mutate_voice_applied_seq[i]) {
                 mutate_voice_config_t c;
-                volatile mutate_voice_config_t *p = &mutate_voice_pending[i][index];
+                volatile mutate_voice_config_t *p = &mutate_voice_pending[i];
+                uint8_t after;
                 c.steps = p->steps; c.pulses = p->pulses; c.rotation = p->rotation;
                 c.mutation = p->mutation; c.lock = p->lock; c.note = p->note;
                 c.velocity = p->velocity; c.gate = p->gate; c.enabled = p->enabled;
-                mutate_set_voice((uint8_t)i, &c);
-                mutate_voice_applied_index[i] = index;
+                after = mutate_voice_pending_seq[i];
+                if (before == after && !(after & 1u)) {
+                    mutate_set_voice((uint8_t)i, &c);
+                    mutate_voice_applied_seq[i] = after;
+                }
             }
         }
     }
