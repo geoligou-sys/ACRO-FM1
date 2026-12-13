@@ -475,7 +475,7 @@ static void trk_note_off(track_t *t, uint32_t note)
 /* A note can be held by more than one musical source at once. Keep a per-track
  * source mask so one source's note-off cannot release another source's note.
  * This stays outside voice_t, preserving the engine submodule's voice layout. */
-enum { NOTE_SRC_INPUT, NOTE_SRC_ARP, NOTE_SRC_SEQ, NOTE_SRC_ACRO, NOTE_SRC_COUNT };
+enum { NOTE_SRC_INPUT, NOTE_SRC_ARP, NOTE_SRC_SEQ, NOTE_SRC_ACRO, NOTE_SRC_MUTATE, NOTE_SRC_COUNT };
 static uint8_t note_sources[NPART][128];
 
 static void trk_note_on_src(track_t *t, uint32_t note, uint32_t vel, uint32_t source)
