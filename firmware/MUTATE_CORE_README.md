@@ -1,20 +1,22 @@
-# MUTATE for M-VAVE FM-1 — core prototype v0.1
+# MUTATE for M-VAVE FM-1 — experimental integration
 
-This is a host-testable generative core, deliberately isolated from the existing ACRO runtime. It is not a flashable firmware build.
+MUTATE is a four-voice generative sequencer prototype integrated into the Felucca-based FM-1 firmware branch.
 
 ## Included
-- Four independent voice configurations.
+- Four independent voice configurations in the generative core.
 - Euclidean pulse placement (1–32 steps, 0–steps pulses, rotation).
-- Per-voice mutation amount and LOCK.
+- Per-voice mutation amount and LOCK in the core API.
 - Deterministic xorshift/Turing-register variation and RESEED.
 - Gate-based note release and explicit note-off before retrigger.
-- Callback interface intended for a dedicated firmware MIDI note source.
+- Firmware audio-block scheduler bridge, currently clocked from the same 1/16 division as ACRO's standalone clock.
+- Dedicated `NOTE_SRC_MUTATE` ownership, separate from keyboard, ARP, sequencer and ACRO notes.
+- A sixth MENU tab, MUTATE, with a volatile RUN ON/OFF control. The engine defaults OFF.
 
-## Not yet integrated
-- FM-1 menu/UI and persistent settings.
-- Felucca source-aware MIDI ownership (NOTE_SRC_MUTATE).
-- Actual scheduler tempo/division mapping and target audio-block integration.
-- Firmware-target build, CPU/timing measurement, emulator and physical-device verification.
+## Still incomplete
+- On-device menu controls for selecting a voice and editing its STEPS, PULSES, ROTATION, MUTATION and LOCK values.
+- Persistent settings (current RUN state is volatile and defaults OFF).
+- Full target firmware build and complete host regression suite.
+- Target CPU/timing budget, browser emulator verification and physical FM-1 verification.
 
 ## Host test
 ```sh
@@ -22,4 +24,4 @@ cc -std=c99 -Wall -Wextra -Werror -pedantic firmware/src/mutate.c tests/mutate_t
 ./test_mutate
 ```
 
-The default step length (22,050 samples) is a placeholder for host tests only. Firmware integration must set it from the real transport clock. Do not flash this prototype.
+This is an experimental development branch, not a flashable release. Do not install it on an FM-1 yet.
