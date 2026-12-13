@@ -58,7 +58,7 @@ void mutate_init(mutate_note_fn emit, void *user) {
     memset(v, 0, sizeof v); emit_note = emit; emit_user = user; running = 0; step_len = 22050u;
     for (i = 0; i < MUTATE_VOICES; ++i) {
         v[i].cfg.steps = 16; v[i].cfg.pulses = (uint8_t)(4u + i);
-        v[i].cfg.mutation = 12; v[i].cfg.note = (uint8_t)(48u + i * 7u);
+        v[i].cfg.mutation = 10; v[i].cfg.note = (uint8_t)(48u + i * 7u);
         v[i].cfg.velocity = 100; v[i].cfg.gate = 55; v[i].cfg.enabled = 1;
         v[i].rng = 0x9E3779B9u ^ ((uint32_t)i * 0x85EBCA6Bu);
         v[i].turing = 0xA5A5A5A5u ^ ((uint32_t)i * 0x27D4EB2Du);
