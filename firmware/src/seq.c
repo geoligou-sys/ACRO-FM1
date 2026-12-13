@@ -91,7 +91,8 @@ static uint32_t acro_clock_left[NTRK], acro_rng[NTRK], acro_seed_generation;
 
 /* MUTATE: an independent four-part generative source. Its notes use their own
  * ownership bit, so stopping MUTATE cannot release a key, pattern, ARP or ACRO note. */
-static uint8_t mutate_ready, mutate_mode, mutate_mode_req, mutate_reseed_req;
+static uint8_t mutate_ready, mutate_mode;
+static volatile uint8_t mutate_mode_req, mutate_reseed_req;
 static uint32_t mutate_seed = 1u;
 static void mutate_emit(uint8_t voice, uint8_t note, uint8_t velocity, uint8_t on, void *user)
 {
