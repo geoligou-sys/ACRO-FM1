@@ -1700,6 +1700,9 @@ static int test_menu_tabs(void)
                         c1.rotation == 2u && c1.mutation == 80u && c1.lock == 1u;
         }
         bad += check("MUTATE: per-voice STEPS/PULSES/ROTATION/MUTATION/LOCK settings are independent", mutate_ok);
+        menu_put(MI_MUT_STEPS, 1u);
+        mutate_firmware_voice_get(1u, &c1);
+        bad += check("MUTATE: lowering STEPS clamps PULSES and ROTATION to the new loop", c1.steps == 2u && c1.pulses == 2u && c1.rotation == 0u);
     }
 
     {
