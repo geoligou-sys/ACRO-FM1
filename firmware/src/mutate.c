@@ -73,7 +73,15 @@ void mutate_stop(void) {
     for (i = 0; i < MUTATE_VOICES; ++i) note_off(i);
 }
 uint8_t mutate_running(void) { return running; }
-void mutate_set_tempo(uint32_t samples) { step_len = samples ? samples : 1u; }
+void mutate_set_tempo(uint32_t samples) {
+    uint8_t i;
+    uint32_t next = samples ? samples : 1u;
+    if (next != step_len) {
+        for (i = 0; i < MUTATE_VOICES; ++i)
+            v[i].phase %= next;
+        step_len = next;
+    }
+}
 void mutate_set_voice(uint8_t voice, const mutate_voice_config_t *config) {
     mutate_voice_config_t c;
     if (voice >= MUTATE_VOICES || !config) return;
