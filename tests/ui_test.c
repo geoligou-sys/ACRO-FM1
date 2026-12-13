@@ -1688,7 +1688,8 @@ static int test_menu_tabs(void)
         bad += check("MENU > SYSTEM > MUTATE: volatile OFF/ON control", mutate_ok);
     }
 
-    int acro_ok = MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
+    {
+        int acro_ok = MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
                       menu_n(MI_ACRO_BEATS) == 4u && menu_get(MI_ACRO_BEATS) == 0u &&
                       str_eq(MI_NAME[MI_ACRO], "ACRO") && str_eq(MI_NAME[MI_ACRO_BEATS], "ACRO BEATS") &&
                       !MI_PROJECT(MI_ACRO) && !MI_PROJECT(MI_ACRO_BEATS) &&
