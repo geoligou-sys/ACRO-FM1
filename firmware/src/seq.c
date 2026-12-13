@@ -109,6 +109,16 @@ static void mutate_emit(uint8_t voice, uint8_t note, uint8_t velocity, uint8_t o
 void mutate_firmware_set(uint32_t on) { mutate_mode_req = on ? 1u : 0u; }
 uint32_t mutate_firmware_get(void) { return mutate_mode_req; }
 void mutate_firmware_reseed(void) { mutate_reseed_req = 1u; }
+void mutate_firmware_voice_get(uint32_t voice, mutate_voice_config_t *config)
+{
+    if (voice < MUTATE_VOICES)
+        mutate_get_voice((uint8_t)voice, config);
+}
+void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *config)
+{
+    if (voice < MUTATE_VOICES)
+        mutate_set_voice((uint8_t)voice, config);
+}
 static void mutate_firmware_tick(uint32_t samples)
 {
     if (!mutate_ready) {
