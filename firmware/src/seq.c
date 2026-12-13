@@ -94,7 +94,13 @@ static uint32_t acro_clock_left[NTRK], acro_rng[NTRK], acro_seed_generation;
 static volatile uint8_t mutate_ready;
 static uint8_t mutate_mode;
 static volatile uint8_t mutate_mode_req, mutate_reseed_req;
-static mutate_voice_config_t mutate_voice_shadow[MUTATE_VOICES], mutate_voice_pending[MUTATE_VOICES];
+static mutate_voice_config_t mutate_voice_shadow[MUTATE_VOICES] = {
+    {16, 4, 0, 10, 0, 48, 100, 55, 1},
+    {16, 5, 0, 10, 0, 55, 100, 55, 1},
+    {16, 6, 0, 10, 0, 62, 100, 55, 1},
+    {16, 7, 0, 10, 0, 69, 100, 55, 1},
+};
+static volatile mutate_voice_config_t mutate_voice_pending[MUTATE_VOICES];
 static volatile uint8_t mutate_voice_dirty[MUTATE_VOICES];
 static uint32_t mutate_seed = 1u;
 static void mutate_emit(uint8_t voice, uint8_t note, uint8_t velocity, uint8_t on, void *user)
@@ -114,38 +120,45 @@ uint32_t mutate_firmware_get(void) { return mutate_mode_req; }
 void mutate_firmware_reseed(void) { mutate_reseed_req = 1u; }
 static void mutate_firmware_init(void)
 {
-    uint32_t i;
     if (mutate_ready)
         return;
     mutate_init(mutate_emit, 0);
-    for (i = 0; i < MUTATE_VOICES; i++)
-        mutate_get_voice((uint8_t)i, &mutate_voice_shadow[i]);
     mutate_ready = 1u;
 }
 void mutate_firmware_voice_get(uint32_t voice, mutate_voice_config_t *config)
 {
-    if (voice >= MUTATE_VOICES || !config)
-        return;
-    fm1_irq_off();
-    mutate_firmware_init();
-    *config = mutate_voice_shadow[voice];
-    fm1_irq_on();
+    if (voice < MUTATE_VOICES && config)
+        *config = mutate_voice_shadow[voice];
 }
 void mutate_firmware_voice_set(uint32_t voice, const mutate_voice_config_t *config)
 {
+    volatile mutate_voice_config_t *p;
     if (voice >= MUTATE_VOICES || !config)
         return;
-    fm1_irq_off();
-    mutate_firmware_init();
     mutate_voice_shadow[voice] = *config;
-    mutate_voice_pending[voice] = *config;
-    mutate_voice_dirty[voice] = 1u;
-    fm1_irq_on();
+    p = &mutate_voice_pending[voice];
+    p->steps = config->steps; p->pulses = config->pulses; p->rotation = config->rotation;
+    p->mutation = config->mutation; p->lock = config->lock; p->note = config->note;
+    p->velocity = config->velocity; p->gate = config->gate; p->enabled = config->enabled;
+    mutate_voice_dirty[voice] = 1u; /* publish only after every byte is written */
 }
 static void mutate_firmware_tick(uint32_t samples)
 {
     mutate_firmware_init();
-    { uint32_t i; for (i = 0; i < MUTATE_VOICES; i++) if (mutate_voice_dirty[i]) { mutate_set_voice((uint8_t)i, &mutate_voice_pending[i]); mutate_voice_dirty[i] = 0u; } }
+    {
+        uint32_t i;
+        for (i = 0; i < MUTATE_VOICES; i++) {
+            if (mutate_voice_dirty[i]) {
+                mutate_voice_config_t c;
+                volatile mutate_voice_config_t *p = &mutate_voice_pending[i];
+                c.steps = p->steps; c.pulses = p->pulses; c.rotation = p->rotation;
+                c.mutation = p->mutation; c.lock = p->lock; c.note = p->note;
+                c.velocity = p->velocity; c.gate = p->gate; c.enabled = p->enabled;
+                mutate_voice_dirty[i] = 0u;
+                mutate_set_voice((uint8_t)i, &c);
+            }
+        }
+    }
     if (mutate_reseed_req) {
         mutate_reseed(++mutate_seed * 0x9E3779B9u);
         mutate_reseed_req = 0u;
