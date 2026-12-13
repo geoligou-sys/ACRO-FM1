@@ -254,6 +254,7 @@ static uint32_t menu_get(uint32_t row)
 {
     const menu_flag_t *f = menu_flag(row);
     uint32_t i = 0;
+    mutate_voice_config_t c;
     if (f)
         return ((ui_prefs | (uint32_t)ui_rec_prefs << 8 | (uint32_t)ui_prefs2 << 16) & f->bit) != 0;
     switch (row) {
