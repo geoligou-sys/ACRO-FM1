@@ -5,6 +5,8 @@ extern void acro_regenerate_request(void);
 extern void acro_beats_set(uint32_t beats);
 extern uint32_t acro_beats_get(void);
 extern uint32_t acro_mode_get(void);
+extern void mutate_firmware_set(uint32_t on);
+extern uint32_t mutate_firmware_get(void);
 
 /* MENU's rows and their settings: what ui_menu.c draws and steps, and what the editor reads and sets (editor_menu.c
  * MENU_DESC / MENU_SET). One apply path for both: menu_put. Grouped: the screen (COLOR, STYLE, LARGE, ANIM, LEDS; 1.1.5:
@@ -46,7 +48,7 @@ static int menu_valued(uint32_t row) { return (row < MI_VALUES && row != MI_LCLE
 #if FELUCCA_USB_HOST
     || row == MI_USBHOST
 #endif
-    || row == MI_ACRO || row == MI_ACRO_BEATS
+    || row == MI_ACRO || row == MI_ACRO_BEATS || row == MI_MUTATE
     ; }   /* (a row with a value) */
 #define MI_PROJECT(row) ((row) == MI_TUNE || ((row) >= MI_MIDIIN && (row) <= MI_TCH4))   /* the project's values (song.g,
                                                                                          * song.mch), not settings */
@@ -256,6 +258,7 @@ static uint32_t menu_get(uint32_t row)
     case MI_USBHOST: return midi_host_mode;
 #endif
     case MI_ACRO: return acro_mode_get();
+    case MI_MUTATE: return mutate_firmware_get();
     case MI_ACRO_BEATS: return acro_beats_get() == 8u ? 3u : acro_beats_get() == 4u ? 2u : acro_beats_get() == 2u ? 1u : 0u;
     case MI_LEDS:
         while (i + 1u < LEDS_COUNT && LEDS_MENU[i] != settings_leds)
@@ -287,6 +290,7 @@ static const char *menu_vname(uint32_t row, uint32_t v)
     case MI_USBHOST: return v == 2u ? "ACRO" : v == 1u ? "PATTERN" : "DEVICE";
 #endif
     case MI_ACRO_BEATS: return v == 3u ? "8" : v == 2u ? "4" : v == 1u ? "2" : "1";
+    case MI_MUTATE: return v ? "ON" : "OFF";
     case MI_ACRO:
 #if FELUCCA_USB_HOST
         return v == 3u ? "REGEN" : v == 2u ? "BOTH" : v == 1u ? "FM-1" : "OFF";
