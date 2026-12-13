@@ -1680,6 +1680,8 @@ static int test_menu_tabs(void)
 
     {
         int mutate_ok = menu_get(MI_MUTATE) == 0u && str_eq(MI_NAME[MI_MUTATE], "MUTATE") &&
+                        1; /* keep the configuration checks grouped below */
+        mutate_voice_config_t c1;
                         str_eq(menu_vname(MI_MUTATE, 0), "OFF") && str_eq(menu_vname(MI_MUTATE, 1), "ON");
         menu_put(MI_MUTATE, 1u);
         mutate_ok &= mutate_firmware_get() == 1u;
@@ -1693,7 +1695,7 @@ static int test_menu_tabs(void)
         menu_put(MI_MUT_AMOUNT, 8u);
         menu_put(MI_MUT_LOCK, 1u);
         {
-            mutate_voice_config_t c0, c1;
+            mutate_voice_config_t c0;
             mutate_firmware_voice_get(0u, &c0);
             mutate_firmware_voice_get(1u, &c1);
             mutate_ok = c0.steps == 16u && c1.steps == 8u && c1.pulses == 3u &&
