@@ -36,6 +36,28 @@ int main(void) {
     mutate_stop();
     assert(!mutate_running() && l.off > 0);
 
+    /* Exhaustive Euclidean property: every rotation has exactly P pulses in N steps. */
+    for (unsigned steps = 1; steps <= 32; ++steps) {
+        for (unsigned pulses = 0; pulses <= steps; ++pulses) {
+            for (unsigned rotation = 0; rotation < steps; ++rotation) {
+                mutate_init(sink, &l);
+                mutate_get_voice(0, &a);
+                a.steps = (uint8_t)steps; a.pulses = (uint8_t)pulses;
+                a.rotation = (uint8_t)rotation; a.mutation = 0; a.lock = 1;
+                mutate_set_voice(0, &a);
+                for (unsigned i = 1; i < MUTATE_VOICES; ++i) {
+                    mutate_get_voice((uint8_t)i, &b); b.enabled = 0;
+                    mutate_set_voice((uint8_t)i, &b);
+                }
+                l.hit_count = l.on = l.off = 0; l.clock = 0;
+                mutate_set_tempo(1); mutate_start();
+                for (unsigned i = 0; i < steps; ++i) mutate_process(1);
+                assert(l.on == pulses);
+                mutate_stop();
+            }
+        }
+    }
+
     /* A tempo reduction must not leave the phase beyond the new step length. */
     mutate_init(sink, &l);
     mutate_get_voice(0, &a); a.steps = 4; a.pulses = 1; a.mutation = 0; a.lock = 1;
