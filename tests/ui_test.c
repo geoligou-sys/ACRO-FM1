@@ -1671,15 +1671,24 @@ static int test_menu_tabs(void)
                  "constant (S, LARGE)",
                  ok && MTAB_COUNT == 5u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
                  mtab_rows(MTAB_DISPLAY) == 8u && MI_TAB[MI_HOME] == MTAB_DISPLAY && mtab_rows(MTAB_CONTROL) == 8u && MI_TAB[MI_SELECT] == MTAB_CONTROL && mtab_rows(MTAB_AUDIO) == 8u && MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
-                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CPU2 &&
+                 mtab_rows(MTAB_MIDI) == 8u && MI_TAB[MI_MFOLLOW] == MTAB_MIDI && MI_TAB[MI_SCRWAKE] == MTAB_MIDI && MI_SCRWAKE + 1u == MI_LCLEAR && MI_TAB[MI_LCLEAR] == MTAB_MIDI && MI_TAB[MI_TCH4] == MTAB_MIDI && mtab_rows(MTAB_SYSTEM) == 7u + FELUCCA_CPU2 + FELUCCA_USB_HOST && MI_TAB[MI_MUTATE] == MTAB_SYSTEM &&
 #if FELUCCA_CPU2
                  MI_TAB[MI_CPU2] == MTAB_SYSTEM &&
 #endif
                  MI_TAB[MI_TUNE] == MTAB_AUDIO &&   /* (1.5: LEARN CLEAR, HELP) */
-                 MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES);
+                 MI_TAB[MI_MIDIIN] == MTAB_MIDI && MI_TAB[MI_INFO] == MTAB_SYSTEM && MI_INFO >= MI_VALUES && menu_valued(MI_MUTATE) && menu_n(MI_MUTATE) == 2u && menu_get(MI_MUTATE) == 0u);
 
     {
-        int acro_ok = MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
+        int mutate_ok = menu_get(MI_MUTATE) == 0u && str_eq(MI_NAME[MI_MUTATE], "MUTATE") &&
+                        str_eq(menu_vname(MI_MUTATE, 0), "OFF") && str_eq(menu_vname(MI_MUTATE, 1), "ON");
+        menu_put(MI_MUTATE, 1u);
+        mutate_ok &= mutate_firmware_get() == 1u;
+        menu_put(MI_MUTATE, 0u);
+        mutate_ok &= mutate_firmware_get() == 0u;
+        bad += check("MENU > SYSTEM > MUTATE: volatile OFF/ON control", mutate_ok);
+    }
+
+    int acro_ok = MI_TAB[MI_ACRO] == MTAB_AUDIO && MI_TAB[MI_ACRO_BEATS] == MTAB_AUDIO &&
                       menu_n(MI_ACRO_BEATS) == 4u && menu_get(MI_ACRO_BEATS) == 0u &&
                       str_eq(MI_NAME[MI_ACRO], "ACRO") && str_eq(MI_NAME[MI_ACRO_BEATS], "ACRO BEATS") &&
                       !MI_PROJECT(MI_ACRO) && !MI_PROJECT(MI_ACRO_BEATS) &&
