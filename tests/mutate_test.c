@@ -51,8 +51,21 @@ int main(void) {
                 }
                 l.hit_count = l.on = l.off = 0; l.clock = 0;
                 mutate_set_tempo(1); mutate_start();
-                for (unsigned i = 0; i < steps; ++i) mutate_process(1);
+                for (unsigned i = 0; i < steps; ++i) {
+                    l.clock = i + 1u;
+                    mutate_process(1);
+                }
                 assert(l.on == pulses);
+                if (pulses > 1u) {
+                    unsigned min_gap = steps, max_gap = 0;
+                    for (unsigned i = 0; i < pulses; ++i) {
+                        unsigned next = i + 1u < pulses ? (unsigned)l.hits[i + 1u] : steps + (unsigned)l.hits[0];
+                        unsigned gap = next - (unsigned)l.hits[i];
+                        if (gap < min_gap) min_gap = gap;
+                        if (gap > max_gap) max_gap = gap;
+                    }
+                    assert(max_gap - min_gap <= 1u);
+                }
                 mutate_stop();
             }
         }
