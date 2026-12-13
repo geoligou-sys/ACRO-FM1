@@ -99,20 +99,24 @@ void mutate_process(uint32_t samples) {
     uint8_t i;
     if (!running || !step_len) return;
     for (i = 0; i < MUTATE_VOICES; ++i) {
-        voice_state_t *s = &v[i]; uint32_t remain = samples;
+        voice_state_t *s = &v[i];
+        uint32_t remain = samples;
         if (!s->cfg.enabled) { note_off(i); continue; }
-        if (s->note_on) {
-            if (remain >= s->gate_left) { remain -= s->gate_left; note_off(i); }
-            else { s->gate_left -= remain; remain = 0; }
-        }
         while (remain) {
             uint32_t to_step = step_len - s->phase;
             uint32_t n = remain < to_step ? remain : to_step;
-            s->phase += n; remain -= n;
-            if (s->phase >= step_len) { s->phase = 0; mutate_step(i); }
-            if (s->note_on && remain) {
-                if (s->gate_left <= remain) { remain -= s->gate_left; note_off(i); }
-                else { s->gate_left -= remain; remain = 0; }
+            if (s->note_on && s->gate_left < n)
+                n = s->gate_left;
+            s->phase += n;
+            remain -= n;
+            if (s->note_on) {
+                s->gate_left -= n;
+                if (!s->gate_left)
+                    note_off(i);
+            }
+            if (s->phase >= step_len) {
+                s->phase = 0;
+                mutate_step(i);
             }
         }
     }
