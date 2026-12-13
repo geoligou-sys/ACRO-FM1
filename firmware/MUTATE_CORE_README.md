@@ -1,24 +1,24 @@
 # MUTATE for M-VAVE FM-1 — experimental integration
 
-MUTATE is a four-voice generative sequencer prototype integrated into the Felucca-based FM-1 firmware branch.
+MUTATE is a four-voice generative sequencer integrated into the Felucca-based FM-1 development branch.
 
 ## Included
-- Four independent voice configurations in the generative core.
+- Four independent voices.
 - Euclidean pulse placement (1–32 steps, 0–steps pulses, rotation).
-- Per-voice mutation amount and LOCK in the core API.
-- Deterministic xorshift/Turing-register variation and RESEED.
+- Per-voice MUTATION (0–100%), STEPS, PULSES, ROTATION and LOCK.
+- VOICE selector (1–4) and RESEED action.
+- Deterministic xorshift/Turing-register variation.
 - Gate-based note release and explicit note-off before retrigger.
-- Firmware audio-block scheduler bridge, currently clocked from the same 1/16 division as ACRO's standalone clock.
+- Firmware audio-block scheduler bridge, clocked from the same 1/16 division as ACRO's standalone clock.
 - Dedicated `NOTE_SRC_MUTATE` ownership, separate from keyboard, ARP, sequencer and ACRO notes.
-- A sixth MENU tab, MUTATE, with a volatile RUN ON/OFF control. The engine defaults OFF.
+- A sixth MENU tab, shown as **MUT**, with RUN, VOICE, MUTATION, STEPS, PULSES, ROTATION, LOCK and RESEED.
 
-## Still incomplete
-- On-device menu controls for selecting a voice and editing its STEPS, PULSES, ROTATION, MUTATION and LOCK values.
-- Persistent settings (current RUN state is volatile and defaults OFF).
-- Full target firmware build and complete host regression suite.
-- Target CPU/timing budget, browser emulator verification and physical FM-1 verification.
+## Limitations
+- All MUTATE settings are currently volatile; they reset to defaults after power-off.
+- No full target firmware build or complete host regression suite has been run for this integration.
+- Target CPU/timing budget, browser emulator verification and physical FM-1 verification remain outstanding.
 
-## Host test
+## Host core test
 ```sh
 cc -std=c99 -Wall -Wextra -Werror -pedantic firmware/src/mutate.c tests/mutate_test.c -o test_mutate
 ./test_mutate
